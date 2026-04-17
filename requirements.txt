@@ -1,0 +1,10 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+pandas==2.2.2
+numpy==1.26.4
+openpyxl==3.1.2
+scikit-learn==1.4.2
+xgboost==2.0.3
+lightgbm==4.3.0
+shap==0.45.1
+python-multipart==0.0.9

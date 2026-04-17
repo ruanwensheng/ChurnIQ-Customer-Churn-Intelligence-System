@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnIQ — Bảo Hiểm Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue-950:#020f24;--blue-900:#041230;--blue-800:#0a2150;--blue-700:#0d3275;
+  --blue-600:#1149a8;--blue-500:#1a65d6;--blue-400:#3b82f6;--blue-300:#7db8ff;
+  --blue-200:#bfdbfe;--blue-100:#dbeafe;--blue-50:#eff6ff;
+  --white:#ffffff;--gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;
+  --gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--gray-600:#475569;
+  --gray-700:#334155;--gray-800:#1e293b;
+  --green:#16a34a;--green-light:#dcfce7;
+  --amber:#d97706;--amber-light:#fef3c7;
+  --orange:#ea580c;--orange-light:#ffedd5;
+  --red:#dc2626;--red-light:#fee2e2;
+  --radius:12px;--radius-lg:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--gray-50);color:var(--gray-800);min-height:100vh;font-size:14px}
+
+/* ── SIDEBAR ── */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--blue-900);display:flex;flex-direction:column;z-index:100;border-right:1px solid rgba(255,255,255,.06)}
+.logo-area{padding:28px 24px 20px;border-bottom:1px solid rgba(255,255,255,.07)}
+.logo-badge{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:var(--blue-500);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:20px;height:20px;color:white}
+.logo-text{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:white}
+.logo-sub{font-size:10px;color:var(--blue-300);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+.nav-section{padding:16px 12px 8px;flex:1}
+.nav-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue-400);padding:0 12px;margin-bottom:8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--blue-200);cursor:pointer;transition:all .15s;margin-bottom:2px;font-size:13.5px}
+.nav-item:hover{background:rgba(255,255,255,.07);color:white}
+.nav-item.active{background:var(--blue-600);color:white;font-weight:500}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.07)}
+.model-badge{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:10px 12px}
+.model-badge-label{font-size:10px;color:var(--blue-400);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.model-badge-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;color:white}
+.model-badge-auc{font-size:11px;color:var(--blue-300);margin-top:2px}
+
+/* ── MAIN ── */
+.main{margin-left:240px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--white);border-bottom:1px solid var(--gray-200);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--blue-900)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-icon{position:absolute;left:10px;width:15px;height:15px;color:var(--gray-400);pointer-events:none}
+#search-input{padding:7px 12px 7px 32px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px;background:var(--gray-50);outline:none;width:220px;font-family:inherit;transition:border-color .15s;color:var(--gray-800)}
+#search-input:focus{border-color:var(--blue-400);background:white}
+.seg-filter{display:flex;gap:6px}
+.seg-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--gray-200);background:white;cursor:pointer;font-size:12px;font-family:inherit;color:var(--gray-600);transition:all .15s;font-weight:500}
+.seg-btn:hover{border-color:var(--blue-400);color:var(--blue-600)}
+.seg-btn.active{background:var(--blue-600);color:white;border-color:var(--blue-600)}
+
+.content{padding:24px 28px;flex:1}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi-card{background:white;border-radius:var(--radius-lg);padding:18px 20px;border:1px solid var(--gray-200);box-shadow:var(--shadow);position:relative;overflow:hidden;animation:fadeUp .4s ease both}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card.c-blue::before{background:var(--blue-500)}.kpi-card.c-green::before{background:var(--green)}
+.kpi-card.c-amber::before{background:var(--amber)}.kpi-card.c-red::before{background:var(--red)}
+.kpi-card:nth-child(1){animation-delay:.05s}.kpi-card:nth-child(2){animation-delay:.10s}
+.kpi-card:nth-child(3){animation-delay:.15s}.kpi-card:nth-child(4){animation-delay:.20s}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--gray-500);margin-bottom:8px}
+.kpi-value{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--blue-900);line-height:1}
+.kpi-sub{font-size:12px;color:var(--gray-400);margin-top:4px}
+
+/* PANELS */
+.panel-row{display:grid;grid-template-columns:1fr 400px;gap:16px}
+.table-panel{background:white;border-radius:var(--radius-lg);border:1px solid var(--gray-200);box-shadow:var(--shadow);overflow:hidden}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--blue-900)}
+.panel-count{font-size:12px;color:var(--gray-400);background:var(--gray-100);padding:2px 8px;border-radius:10px}
+.table-wrap{overflow-x:auto;max-height:520px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+thead{position:sticky;top:0;z-index:10}
+thead th{padding:10px 14px;text-align:left;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--gray-500);font-weight:500;background:var(--gray-50);border-bottom:1px solid var(--gray-200);white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--blue-600)}
+tbody tr{border-bottom:1px solid var(--gray-100);cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--blue-50)}
+tbody tr.selected{background:#eff6ff}
+td{padding:11px 14px;font-size:13px;color:var(--gray-700);white-space:nowrap}
+td.kh-id{font-family:'Syne',sans-serif;font-weight:600;color:var(--blue-700);font-size:12px}
+.prob-bar-wrap{display:flex;align-items:center;gap:8px}
+.prob-bar-bg{width:60px;height:5px;background:var(--gray-200);border-radius:3px;overflow:hidden}
+.prob-bar-fill{height:100%;border-radius:3px}
+.prob-val{font-weight:600;font-size:12px;width:36px}
+.seg-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.seg-pill .dot{width:5px;height:5px;border-radius:50%}
+.seg-pill.low{background:var(--green-light);color:#15803d}
+.seg-pill.medium{background:var(--amber-light);color:#92400e}
+.seg-pill.high{background:var(--orange-light);color:#9a3412}
+.seg-pill.vhigh{background:var(--red-light);color:#991b1b}
+.churn-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+
+/* DETAIL */
+.detail-panel{background:white;border-radius:var(--radius-lg);border:1px solid var(--gray-200);box-shadow:var(--shadow);overflow:hidden;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;display:flex;flex-direction:column}
+.detail-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--gray-400);gap:12px;min-height:300px}
+.detail-empty svg{width:48px;height:48px;opacity:.3}
+.detail-empty p{font-size:13px;text-align:center;line-height:1.6}
+.detail-loading{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--gray-400);flex-direction:column;gap:12px}
+.spinner{width:28px;height:28px;border:2px solid var(--gray-200);border-top-color:var(--blue-500);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.detail-header{padding:20px;border-bottom:1px solid var(--gray-100);background:linear-gradient(135deg,var(--blue-900) 0%,var(--blue-700) 100%)}
+.detail-kh-id{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:white}
+.detail-kh-sub{font-size:12px;color:var(--blue-200);margin-top:2px}
+.score-display{margin-top:14px;display:flex;align-items:flex-end;gap:12px}
+.score-big{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;color:white;line-height:1}
+.score-meta{padding-bottom:4px}
+.score-seg-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;margin-bottom:4px}
+.score-label{font-size:11px;color:var(--blue-200)}
+.score-gauge-bg{height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin-top:12px}
+.score-gauge-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+.detail-section{padding:16px 20px;border-bottom:1px solid var(--gray-100)}
+.detail-section:last-child{border-bottom:none}
+.detail-section-title{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gray-400);margin-bottom:12px;font-weight:500}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info-item{background:var(--gray-50);border-radius:8px;padding:8px 10px}
+.info-item-label{font-size:10px;color:var(--gray-400);text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.info-item-value{font-size:13px;font-weight:500;color:var(--gray-800)}
+.metric-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.metric-label{font-size:12px;color:var(--gray-600)}
+.metric-val{font-weight:600;font-size:13px;color:var(--blue-800)}
+
+/* SHAP */
+.shap-base-line{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:6px 8px;background:var(--gray-50);border-radius:6px;font-size:11px;color:var(--gray-500)}
+.shap-base-val{font-weight:700;color:var(--gray-700)}
+.shap-row{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.shap-feat-name{font-size:11px;color:var(--gray-600);width:120px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shap-bar-wrap{flex:1;display:flex;align-items:center;position:relative;height:18px}
+.shap-zero-line{position:absolute;top:0;bottom:0;width:1px;background:var(--gray-300);left:50%}
+.shap-bar{position:absolute;height:14px;top:2px;border-radius:3px;font-size:9px;font-weight:700;min-width:4px;transition:all .3s;display:flex;align-items:center;padding:0 3px}
+.shap-bar.pos{background:#fca5a5;color:#991b1b;justify-content:flex-end}
+.shap-bar.neg{background:#93c5fd;color:#1d4ed8;justify-content:flex-start}
+.shap-lval{font-size:10px;font-weight:600;min-width:46px;text-align:right}
+.shap-final-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 10px;background:var(--blue-900);border-radius:8px}
+.shap-final-label{font-size:11px;color:var(--blue-200)}
+.shap-final-val{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:white}
+
+/* PAGINATION */
+.table-footer{padding:12px 20px;border-top:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+.page-info{font-size:12px;color:var(--gray-400)}
+.page-btns{display:flex;gap:4px}
+.page-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--gray-200);background:white;cursor:pointer;font-size:12px;font-family:inherit;color:var(--gray-600);transition:all .15s;display:flex;align-items:center;justify-content:center}
+.page-btn:hover:not(:disabled){border-color:var(--blue-400);color:var(--blue-600)}
+.page-btn.active{background:var(--blue-600);color:white;border-color:var(--blue-600)}
+.page-btn:disabled{opacity:.35;cursor:not-allowed}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:3px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeUp .25s ease both}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-badge">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">ChurnIQ</div>
+        <div class="logo-sub">Bảo Hiểm Analytics</div>
+      </div>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Dashboard</div>
+    <div class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Tổng quan Churn
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Khách hàng
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Model Performance
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="model-badge">
+      <div class="model-badge-label">Active Model</div>
+      <div class="model-badge-name" id="sb-model-name">Loading…</div>
+      <div class="model-badge-auc" id="sb-threshold">—</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">Churn Prediction Dashboard</div>
+    <div class="topbar-right">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="search-input" type="text" placeholder="Tìm mã KH, nghề nghiệp…">
+      </div>
+      <div class="seg-filter">
+        <button class="seg-btn active" data-seg="all"           onclick="filterSeg(this)">Tất cả</button>
+        <button class="seg-btn" data-seg="Very High Risk"       onclick="filterSeg(this)" style="color:#dc2626">Rất cao</button>
+        <button class="seg-btn" data-seg="High Risk"            onclick="filterSeg(this)" style="color:#ea580c">Cao</button>
+        <button class="seg-btn" data-seg="Medium Risk"          onclick="filterSeg(this)" style="color:#d97706">Trung bình</button>
+        <button class="seg-btn" data-seg="Low Risk"             onclick="filterSeg(this)" style="color:#16a34a">Thấp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- KPI -->
+    <div class="kpi-grid">
+      <div class="kpi-card c-blue">
+        <div class="kpi-label">Tổng khách hàng</div>
+        <div class="kpi-value" id="kpi-total">—</div>
+        <div class="kpi-sub">được score bởi model</div>
+      </div>
+      <div class="kpi-card c-red">
+        <div class="kpi-label">Very High Risk</div>
+        <div class="kpi-value" id="kpi-vhigh">—</div>
+        <div class="kpi-sub">prob &gt; 80%</div>
+      </div>
+      <div class="kpi-card c-amber">
+        <div class="kpi-label">Avg Churn Score</div>
+        <div class="kpi-value" id="kpi-rate">—</div>
+        <div class="kpi-sub">trung bình toàn bộ KH</div>
+      </div>
+      <div class="kpi-card c-green">
+        <div class="kpi-label">Low Risk</div>
+        <div class="kpi-value" id="kpi-low">—</div>
+        <div class="kpi-sub">prob &lt; 30%</div>
+      </div>
+    </div>
+
+    <!-- PANELS -->
+    <div class="panel-row">
+      <!-- TABLE -->
+      <div class="table-panel">
+        <div class="panel-header">
+          <span class="panel-title">Danh sách khách hàng</span>
+          <span class="panel-count" id="count-label">Đang tải…</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('id')">Mã KH</th>
+                <th onclick="sortBy('churn_probability')">Score ↓</th>
+                <th>Segment</th>
+                <th>Nghề nghiệp</th>
+                <th onclick="sortBy('tuoi')">Tuổi</th>
+                <th>Hạng KH</th>
+                <th>Actual</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <tr><td colspan="7" style="text-align:center;padding:32px;color:#94a3b8">Đang tải dữ liệu…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span class="page-info" id="page-info">—</span>
+          <div class="page-btns">
+            <button class="page-btn" id="btn-prev" onclick="changePage(-1)" disabled>‹</button>
+            <div id="page-nums" style="display:flex;gap:4px"></div>
+            <button class="page-btn" id="btn-next" onclick="changePage(1)"  disabled>›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAIL -->
+      <div class="detail-panel" id="detail-panel">
+        <div class="detail-empty" id="detail-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <p>Chọn một khách hàng từ bảng<br>để xem chi tiết score & SHAP</p>
+        </div>
+        <div id="detail-content"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────────
+const state = {
+  page: 1, pageSize: 20, totalPages: 1, total: 0,
+  segment: 'all', search: '', sortBy: 'churn_probability', sortDir: 'desc',
+  selectedId: null, searchTimer: null
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const segClass = s => ({'Low Risk':'low','Medium Risk':'medium','High Risk':'high','Very High Risk':'vhigh'}[s]||'low');
+const segColor = s => ({'Low Risk':'#16a34a','Medium Risk':'#d97706','High Risk':'#ea580c','Very High Risk':'#dc2626'}[s]||'#16a34a');
+const probColor = p => p < .3 ? '#16a34a' : p < .6 ? '#d97706' : p < .8 ? '#ea580c' : '#dc2626';
+const fmt = (n, d=0) => n == null ? '—' : Number(n).toLocaleString('vi-VN', {maximumFractionDigits:d});
+const fmtMoney = n => n == null ? '—' : new Intl.NumberFormat('vi-VN',{notation:'compact',maximumFractionDigits:1}).format(n)+'đ';
+
+// ── API CALLS ─────────────────────────────────────────────────────────────────
+async function fetchSummary() {
+  const r = await fetch('/api/summary');
+  return r.json();
+}
+async function fetchCustomers() {
+  const p = new URLSearchParams({
+    page: state.page, page_size: state.pageSize,
+    sort_by: state.sortBy, sort_dir: state.sortDir,
+    ...(state.segment !== 'all' ? {segment: state.segment} : {}),
+    ...(state.search ? {search: state.search} : {}),
+  });
+  const r = await fetch('/api/customers?' + p);
+  return r.json();
+}
+async function fetchCustomer(id) {
+  const r = await fetch('/api/customer/' + encodeURIComponent(id));
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const sum = await fetchSummary();
+    document.getElementById('kpi-total').textContent = fmt(sum.total);
+    document.getElementById('kpi-vhigh').textContent = fmt(sum.segments?.['Very High Risk'] || 0);
+    document.getElementById('kpi-rate' ).textContent = ((sum.avg_probability||0)*100).toFixed(1)+'%';
+    document.getElementById('kpi-low'  ).textContent = fmt(sum.segments?.['Low Risk'] || 0);
+    document.getElementById('sb-model-name').textContent = sum.model_name || 'Model';
+    document.getElementById('sb-threshold' ).textContent = `Threshold: ${sum.threshold || 0.5}`;
+  } catch(e) { console.error(e); }
+  loadTable();
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────────
+async function loadTable() {
+  try {
+    const data = await fetchCustomers();
+    state.total      = data.total;
+    state.totalPages = data.total_pages;
+    document.getElementById('count-label').textContent = fmt(data.total) + ' khách hàng';
+    document.getElementById('page-info'  ).textContent = `Trang ${state.page} / ${data.total_pages}`;
+
+    const tbody = document.getElementById('table-body');
+    if (!data.data.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:#94a3b8">Không có kết quả</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = data.data.map(d => {
+      const pct   = Math.round(d.churn_probability * 100);
+      const color = probColor(d.churn_probability);
+      const sc    = segClass(d.segment);
+      return `<tr onclick="selectCustomer('${d.id}')" ${d.id===state.selectedId?'class="selected"':''}>
+        <td class="kh-id">${d.id}</td>
+        <td><div class="prob-bar-wrap">
+          <div class="prob-bar-bg"><div class="prob-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+          <span class="prob-val" style="color:${color}">${pct}%</span>
+        </div></td>
+        <td><span class="seg-pill ${sc}"><span class="dot" style="background:${color}"></span>${d.segment_label}</span></td>
+        <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis">${d.nghe_nghiep||'—'}</td>
+        <td>${d.tuoi??'—'}</td>
+        <td>${d.xhkh||'—'}</td>
+        <td><span class="churn-dot" style="background:${d.churn_actual?'#dc2626':'#16a34a'}"></span>${d.churn_actual?'Churn':'Giữ'}</td>
+      </tr>`;
+    }).join('');
+
+    renderPagination(data.total_pages);
+  } catch(e) {
+    document.getElementById('table-body').innerHTML =
+      `<tr><td colspan="7" style="text-align:center;padding:32px;color:#dc2626">Lỗi tải dữ liệu: ${e.message}</td></tr>`;
+  }
+}
+
+function renderPagination(totalPages) {
+  document.getElementById('btn-prev').disabled = state.page <= 1;
+  document.getElementById('btn-next').disabled = state.page >= totalPages;
+
+  let pages = [];
+  for (let p=1; p<=totalPages; p++) {
+    if (p===1||p===totalPages||Math.abs(p-state.page)<=1) pages.push(p);
+    else if (pages[pages.length-1]!=='…') pages.push('…');
+  }
+  document.getElementById('page-nums').innerHTML = pages.map(p =>
+    p==='…'
+      ? `<span style="display:flex;align-items:center;padding:0 2px;font-size:12px;color:#94a3b8">…</span>`
+      : `<button class="page-btn ${p===state.page?'active':''}" onclick="goPage(${p})">${p}</button>`
+  ).join('');
+}
+
+function changePage(d) { goPage(state.page + d); }
+function goPage(p) {
+  if (p<1||p>state.totalPages) return;
+  state.page = p; loadTable();
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────────────────
+function filterSeg(btn) {
+  document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.segment = btn.dataset.seg;
+  state.page = 1; loadTable();
+}
+function sortBy(key) {
+  if (state.sortBy===key) state.sortDir = state.sortDir==='desc'?'asc':'desc';
+  else { state.sortBy=key; state.sortDir='desc'; }
+  state.page=1; loadTable();
+}
+document.getElementById('search-input').addEventListener('input', e => {
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(() => {
+    state.search = e.target.value;
+    state.page = 1; loadTable();
+  }, 350);
+});
+
+// ── DETAIL ────────────────────────────────────────────────────────────────────
+async function selectCustomer(id) {
+  state.selectedId = id;
+  // highlight row immediately
+  document.querySelectorAll('tbody tr').forEach(tr => {
+    tr.classList.toggle('selected', tr.querySelector('.kh-id')?.textContent===id);
+  });
+
+  const dp = document.getElementById('detail-panel');
+  document.getElementById('detail-empty'  ).style.display = 'none';
+  const dc = document.getElementById('detail-content');
+  dc.innerHTML = `<div class="detail-loading"><div class="spinner"></div><span style="font-size:12px;color:#94a3b8">Đang tải…</span></div>`;
+
+  try {
+    const d = await fetchCustomer(id);
+    dc.innerHTML = renderDetail(d);
+    dc.classList.add('fade-in');
+  } catch(e) {
+    dc.innerHTML = `<div style="padding:24px;color:#dc2626;font-size:13px">Lỗi: ${e.message}</div>`;
+  }
+}
+
+function renderDetail(d) {
+  const pct   = Math.round(d.churn_probability * 100);
+  const color = probColor(d.churn_probability);
+  const bgRgba= {'Low Risk':'rgba(22,163,74,.25)','Medium Risk':'rgba(217,119,6,.25)','High Risk':'rgba(234,88,12,.25)','Very High Risk':'rgba(220,38,38,.25)'}[d.segment];
+  const sLabel= d.segment_label || d.segment;
+
+  // SHAP rows
+  const sv = d.shap_values || {};
+  const featMap = {
+    recency_days:'Recency (ngày)',frequency:'Frequency (đơn)',
+    monetary:'Monetary',avg_contract_months:'Thời hạn HĐ',
+    n_products:'Số sản phẩm',n_channels:'Số kênh bán',
+    TUOI:'Tuổi',GIOI_TINH:'Giới tính',NGHENGHIEP:'Nghề nghiệp',
+    XHKH:'Hạng KH',last_contract_value:'Giá trị HĐ cuối'
+  };
+  const entries  = Object.entries(sv).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,10);
+  const maxAbs   = Math.max(...entries.map(([,v])=>Math.abs(v)), 0.001);
+  const ZONE     = 80;
+
+  const shapRows = entries.length ? entries.map(([feat,val])=>{
+    const bw   = Math.round((Math.abs(val)/maxAbs)*ZONE);
+    const isPos= val>=0;
+    const sign = isPos?'+':'';
+    const label= featMap[feat]||feat;
+    return `<div class="shap-row">
+      <div class="shap-feat-name" title="${label}">${label}</div>
+      <div class="shap-bar-wrap">
+        <div class="shap-zero-line"></div>
+        <div class="shap-bar ${isPos?'pos':'neg'}"
+          style="width:${bw}px;${isPos?'left:50%':`left:calc(50% - ${bw}px)`}">
+          ${bw>22?`${sign}${Math.abs(val).toFixed(3)}`:''}
+        </div>
+      </div>
+      <span class="shap-lval" style="color:${isPos?'#dc2626':'#2563eb'}">${sign}${val.toFixed(3)}</span>
+    </div>`;
+  }).join('') : `<div style="font-size:12px;color:#94a3b8;padding:8px 0">SHAP chưa được tính (model không hỗ trợ hoặc data quá lớn)</div>`;
+
+  const recAction = {
+    'Very High Risk': {col:'#dc2626',bg:'#fee2e2',icon:'🔴',title:'Ưu tiên can thiệp ngay',items:['Gọi điện trong 48h','Offer discount tái tục 15–20%','Assign dedicated account manager']},
+    'High Risk':      {col:'#ea580c',bg:'#ffedd5',icon:'🟠',title:'Chăm sóc chủ động',items:['Email cá nhân hóa trong 7 ngày','Mời tham dự webinar sản phẩm','Offer loyalty bonus khi tái tục']},
+    'Medium Risk':    {col:'#d97706',bg:'#fef3c7',icon:'🟡',title:'Nurturing campaign',items:['Đưa vào newsletter hàng tuần','Gửi tài liệu so sánh gói BH','Theo dõi qua 2 tuần tới']},
+    'Low Risk':       {col:'#16a34a',bg:'#dcfce7',icon:'🟢',title:'Giữ quan hệ & Upsell',items:['Giữ nguyên plan hiện tại','Đề xuất gói nâng cấp premium','Mời chương trình giới thiệu bạn bè']},
+  }[d.segment] || {col:'#64748b',bg:'#f1f5f9',icon:'⚪',title:'Không xác định',items:[]};
+
+  return `
+  <div class="detail-header">
+    <div class="detail-kh-id">${d.id}</div>
+    <div class="detail-kh-sub">${d.nghe_nghiep||'—'} · ${d.gioi_tinh||'—'} · ${d.tuoi??'—'} tuổi</div>
+    <div class="score-display">
+      <div class="score-big">${pct}<span style="font-size:24px;opacity:.7">%</span></div>
+      <div class="score-meta">
+        <div class="score-seg-pill" style="background:${bgRgba};color:${color}">${sLabel} Risk</div>
+        <div class="score-label">Xác suất churn dự đoán</div>
+      </div>
+    </div>
+    <div class="score-gauge-bg"><div class="score-gauge-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>
+
+  <div class="detail-section">
+    <div class="detail-section-title">Thông tin khách hàng</div>
+    <div class="info-grid">
+      <div class="info-item"><div class="info-item-label">Hạng KH</div><div class="info-item-value">${d.xhkh||'—'}</div></div>
+      <div class="info-item"><div class="info-item-label">Giới tính</div><div class="info-item-value">${d.gioi_tinh||'—'}</div></div>
+      <div class="info-item"><div class="info-item-label">Tuổi</div><div class="info-item-value">${d.tuoi??'—'}</div></div>
+      <div class="info-item"><div class="info-item-label">Nghề nghiệp</div><div class="info-item-value" style="font-size:12px">${d.nghe_nghiep||'—'}</div></div>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="detail-section-title">RFM Metrics</div>
+    <div class="metric-row"><span class="metric-label">Recency (ngày từ lần mua cuối)</span><span class="metric-val">${d.recency_days??'—'} ngày</span></div>
+    <div class="metric-row"><span class="metric-label">Frequency (tổng đơn)</span><span class="metric-val">${d.frequency??'—'} đơn</span></div>
+    <div class="metric-row"><span class="metric-label">Monetary (tổng phí BH)</span><span class="metric-val">${fmtMoney(d.monetary)}</span></div>
+    <div class="metric-row"><span class="metric-label">Thời hạn HĐ trung bình</span><span class="metric-val">${d.avg_contract_months!=null?Math.round(d.avg_contract_months)+' tháng':'—'}</span></div>
+    <div class="metric-row"><span class="metric-label">Số sản phẩm</span><span class="metric-val">${d.n_products??'—'}</span></div>
+    <div class="metric-row"><span class="metric-label">Số kênh bán</span><span class="metric-val">${d.n_channels??'—'}</span></div>
+  </div>
+
+  <div class="detail-section">
+    <div class="detail-section-title">SHAP Waterfall — Giải thích dự đoán</div>
+    <div class="shap-base-line"><span>Base value (avg output model)</span><span class="shap-base-val">${(d.shap_base||0).toFixed(3)}</span></div>
+    ${shapRows}
+    <div class="shap-final-row">
+      <span class="shap-final-label">Churn Score cuối</span>
+      <span class="shap-final-val">${d.churn_probability.toFixed(4)}</span>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:12px;font-size:11px;color:#64748b">
+      <span><span style="display:inline-block;width:10px;height:10px;background:#fca5a5;border-radius:2px;margin-right:3px;vertical-align:middle"></span>Tăng nguy cơ churn</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#93c5fd;border-radius:2px;margin-right:3px;vertical-align:middle"></span>Giảm nguy cơ churn</span>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="detail-section-title">Đề xuất hành động</div>
+    <div style="background:${recAction.bg};border-radius:8px;padding:12px 14px;border-left:3px solid ${recAction.col}">
+      <div style="font-weight:600;color:${recAction.col};font-size:13px;margin-bottom:8px">${recAction.icon} ${recAction.title}</div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+        ${recAction.items.map(item=>`<li style="font-size:12px;color:#334155;display:flex;gap:6px"><span style="color:${recAction.col}">›</span>${item}</li>`).join('')}
+      </ul>
+    </div>
+  </div>`;
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
